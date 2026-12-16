@@ -1,0 +1,16 @@
+Architecture RFC-014: Real-Time RAG Pipeline & Caching Layer
+
+1. Document Ingestion
+All uploaded PDFs and Markdown specifications are split into 650-character overlapping chunks (120-character overlap) along paragraph and sentence boundaries so semantic meaning is preserved across chunk edges.
+
+2. Hybrid Retrieval Strategy
+Pure dense vector search occasionally misses exact error codes, JIRA IDs, or acronyms (such as "RFC-014" or "OIDC"). Therefore, the retrieval engine computes a weighted hybrid score:
+- 78% cosine similarity on dense embeddings (nomic-embed-text or Gemini text-embedding-004)
+- 22% BM25 lexical term overlap
+
+3. Grounding & Guardrails
+Retrieved top-k chunks are injected into the system prompt with explicit source tags [filename, page, chunk]. The assistant must cite filenames inline and refuse to fabricate numbers or dates when retrieval scores are low.
+
+4. Latency Budget
+- Embedding + vector search: < 60ms local / < 180ms cloud
+- First-token / response SLA: < 2.5s for standard queries using llama3.2 or gemini-2.5-flash.
